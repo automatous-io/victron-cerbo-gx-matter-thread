@@ -59,9 +59,9 @@ As tiles:
 | Relay 1, Relay 2 | Whether the relay is on | Switches the relay, if its function on the Cerbo is Manual |
 
 <p align="center">
-  <img src="docs/images/apple-home-battery-colors.png" alt="Battery Charge opened in Apple Home three times: green, blue, and red, each filled to the battery percentage" width="560">
+  <img src="docs/images/apple-home-battery-colors.png" alt="Battery Charge opened in Apple Home four times: green, blue, white, and red, each filled to the battery percentage" width="640">
   <br>
-  <em>Battery Charge, opened: charging from solar, charging from shore power, not charging.</em>
+  <em>Battery Charge, opened: charging from solar, charging from shore power, full, not charging.</em>
 </p>
 
 The same system on the Cerbo's screen, on an evening with little switched on:

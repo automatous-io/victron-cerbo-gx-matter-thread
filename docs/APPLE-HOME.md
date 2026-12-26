@@ -73,9 +73,9 @@ The color of Battery Charge shows after opening the tile. On the outside, Home s
 | Red | Not charging |
 
 <p align="center">
-  <img src="images/apple-home-battery-colors.png" alt="Battery Charge opened in Apple Home three times: green, blue, and red, each filled to the battery percentage" width="560">
+  <img src="images/apple-home-battery-colors.png" alt="Battery Charge opened in Apple Home four times: green, blue, white, and red, each filled to the battery percentage" width="640">
   <br>
-  <em>Battery Charge, opened: charging from solar, charging from shore power, not charging.</em>
+  <em>Battery Charge, opened: charging from solar, charging from shore power, full, not charging.</em>
 </p>
 
 Charging starts at 10 W into the battery and ends below 5 W. With both solar and shore power, the one that gives more after the AC loads counts. A change has to last 10 seconds, so a cloud or a short load does not change the color. Charging from anything else, such as an alternator, shows as green.

@@ -56,12 +56,29 @@ Battery can go below zero. That is a day on which more came out of it than went 
 
 | Tile | What it shows | What a tap does |
 |---|---|---|
-| Battery Charge | How full the battery is, as the brightness of a light. Off until the first reading arrives | Nothing, it flips back |
+| Battery Charge | How full the battery is, as the brightness of a light. Open it to see whether it is charging, by color. Off until the first reading arrives | Nothing, it flips back |
 | Inverter | Watts used by the AC outlets. Already part of Total use, so do not add it | Turns the whole MultiPlus fully off or on |
 | Charger | Shore power coming in. 0 W when not plugged in. Solar charging is not included | Turns only the shore charger off or on |
 | Relay 1, Relay 2 | Whether the relay is on | Switches the relay, only if its function on the Cerbo is Manual |
 
-Battery and Battery Charge are two different things: Battery is how fast it is filling or draining, and Battery Charge is how full it is.
+Battery and Battery Charge are two different things: Battery is how fast it is filling or draining, and Battery Charge is how full it is and whether it is charging.
+
+The color of Battery Charge shows after opening the tile. On the outside, Home shows the same white tile for every color.
+
+| Color | Meaning |
+|---|---|
+| Green | Charging from solar |
+| Blue | Charging from shore power |
+| White | Full: a charger is in float or storage and the battery is not feeding the loads. Also when the battery power is unknown |
+| Red | Not charging |
+
+<p align="center">
+  <img src="images/apple-home-battery-colors.png" alt="Battery Charge opened in Apple Home three times: green, blue, and red, each filled to the battery percentage" width="560">
+  <br>
+  <em>Battery Charge, opened: charging from solar, charging from shore power, not charging.</em>
+</p>
+
+Charging starts at 10 W into the battery and ends below 5 W. With both solar and shore power, the one that gives more after the AC loads counts. A change has to last 10 seconds, so a cloud or a short load does not change the color. Charging from anything else, such as an alternator, shows as green.
 
 Home also shows a Battery Level in the details of Solar, Battery, and Total use. That is the same battery. It can be one percent lower than the tile, because the two are rounded differently.
 
@@ -103,7 +120,7 @@ Matter has device types for solar power and battery storage. On iOS 27 Home show
 - **Solar and Battery are plain electrical sensors.** Home lists them in the Energy section, with their names and live watts, and without a tile.
 - **Total use is an electrical meter.** Home uses it for All Home instead of adding everything up, which would count the same power twice.
 - **The board is a bridge.** As a single accessory with several parts, Home showed only the switches in the Energy section. As a bridge, everything is listed by name. Bridged devices are reported to be listed individually only from [iOS 27.3](https://github.com/keremerkan/homebridge-shelly-matter).
-- **Battery Charge is a light.** Home has no battery tile. A light's brightness is a percentage on the home screen, which is the point.
+- **Battery Charge is a light.** Home has no battery tile. A light's brightness is a percentage on the home screen, and its color shows whether and how the battery is charging. It stays on when not charging, because Home hides the percentage of a light that is off.
 - **Solar is positive.** Matter counts produced power as negative, and Home then shows "-135 W". The bridge reports it as positive because that is how people read it. All Home follows Total use either way.
 
 ## Related documentation

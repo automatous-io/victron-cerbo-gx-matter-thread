@@ -4,6 +4,13 @@
 
 All notable changes to this firmware. Versions follow [semver](https://semver.org/); the Matter software version integer for each release is noted since OTA uses it.
 
+## v0.2.0 - Battery Charge shows charging
+
+*Software version `200`*
+
+- **Added:** Battery Charge has a color: green when charging from solar, blue from shore power, white when full, red when not charging. Home shows it after opening the tile. The percentage stays as it was
+- **Changed:** Battery Charge is now a color light. No need to pair again
+
 ## v0.1.2 - New product ID
 
 *Software version `102` · tested with a Cerbo-S GX on Venus OS v3.86*

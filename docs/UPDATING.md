@@ -38,7 +38,7 @@ Matter matches an update to a device by vendor and product ID. That is why this 
 
 ## Version numbering
 
-Versions are semver and surface in Matter as both a text and an integer: major × 10000 + minor × 100 + patch, so 102 for v0.1.2. Controllers use the integer to decide whether an image is newer, and releases always increment it.
+Versions are semver and surface in Matter as both a text and an integer: major × 10000 + minor × 100 + patch, so 200 for v0.2.0. Controllers use the integer to decide whether an image is newer, and releases always increment it.
 
 ## Related documentation
 

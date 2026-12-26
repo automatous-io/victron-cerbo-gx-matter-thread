@@ -188,6 +188,66 @@ int main()
     }
     assert(gx::percent_as_level(-1) == 1 && gx::percent_as_level(201) == 254);
 
+    // Charging: from 10 W, until below 5 W, each held for 10 s.
+    const int64_t sec = 1'000'000;
+    using gx::Charging;
+    gx::ChargeDetector charge;
+    const auto battery = [&](int64_t mw, int64_t at) { return charge.update(true, mw, 90000, 0, 0, false, at); };
+    assert(charge.update(false, 90000, 90000, 0, 0, false, 0) == Charging::kUnknown);
+    assert(battery(90000, 1 * sec) == Charging::kSolar);  // The first reading counts at once.
+    assert(battery(5000, 2 * sec) == Charging::kSolar);
+    assert(battery(-40000, 3 * sec) == Charging::kSolar);  // Short load.
+    assert(battery(-40000, 12 * sec) == Charging::kSolar);
+    assert(battery(90000, 13 * sec) == Charging::kSolar);
+    assert(battery(4999, 14 * sec) == Charging::kSolar);
+    assert(battery(-40000, 24 * sec - 1) == Charging::kSolar);
+    assert(battery(-40000, 24 * sec) == Charging::kNo);
+    assert(battery(9999, 25 * sec) == Charging::kNo && battery(9999, 60 * sec) == Charging::kNo);
+    assert(battery(10000, 61 * sec) == Charging::kNo && battery(10000, 71 * sec - 1) == Charging::kNo);
+    assert(battery(10000, 71 * sec) == Charging::kSolar);
+    assert(charge.update(false, 0, 0, 0, 0, false, 72 * sec) == Charging::kUnknown);  // Lost connection.
+    assert(battery(7000, 73 * sec) == Charging::kNo);  // Starts over: needs 10 W again.
+    assert(battery(90000, 74 * sec) == Charging::kNo && battery(90000, 84 * sec) == Charging::kSolar);
+
+    // Shore or solar. In watts, from a fresh start.
+    const auto source = [&](int64_t mw, int64_t solar, int64_t shore, int64_t ac_out) {
+        gx::ChargeDetector fresh;
+        return fresh.update(true, mw * 1000, solar * 1000, shore * 1000, ac_out * 1000, false, 0);
+    };
+    assert(source(922, 12, 1222, -26) == Charging::kShore);  // Seen on the test system.
+    assert(source(-17, 10, 0, 0) == Charging::kNo);          // Same.
+    assert(source(100, 200, 0, 60) == Charging::kSolar);
+    assert(source(150, 200, 520, 500) == Charging::kSolar);   // Shore only feeds the AC loads.
+    assert(source(300, 0, 0, 0) == Charging::kSolar);         // Alternator.
+    gx::ChargeDetector plugged;
+    assert(plugged.update(true, 100000, 200000, 0, 0, false, 0) == Charging::kSolar);
+    assert(plugged.update(true, 900000, 200000, 1200000, 0, false, 1 * sec) == Charging::kSolar);
+    assert(plugged.update(true, 900000, 200000, 1200000, 0, false, 11 * sec) == Charging::kShore);
+    assert(plugged.update(true, 100000, 200000, 0, 0, false, 12 * sec) == Charging::kShore);
+    assert(plugged.update(true, 100000, 200000, 0, 0, false, 22 * sec) == Charging::kSolar);
+    gx::ChargeDetector evening;  // Unplugged at night: both change together.
+    assert(evening.update(true, 900000, 0, 1200000, 0, false, 0) == Charging::kShore);
+    assert(evening.update(true, -50000, 0, 0, 0, false, 1 * sec) == Charging::kShore);
+    assert(evening.update(true, -50000, 0, 0, 0, false, 11 * sec) == Charging::kNo);
+
+    // Full: a charger in float or storage, and the battery at rest.
+    assert(gx::charger_done(true, 5) && gx::charger_done(true, 6));
+    assert(!gx::charger_done(false, 5) && !gx::charger_done(true, 3) && !gx::charger_done(true, 4));
+    gx::ChargeDetector full;
+    const auto resting = [&](int64_t mw, bool done, int64_t at) {
+        return full.update(true, mw, 0, 1200000, 0, done, at);
+    };
+    assert(resting(900000, false, 0) == Charging::kShore);
+    assert(resting(3000, true, 1 * sec) == Charging::kShore);
+    assert(resting(3000, true, 11 * sec) == Charging::kFull);
+    assert(resting(-9999, true, 30 * sec) == Charging::kFull);
+    assert(resting(-10000, true, 31 * sec) == Charging::kFull);  // A load, charger still in float.
+    assert(resting(-10000, true, 41 * sec) == Charging::kNo);
+    assert(resting(0, true, 42 * sec) == Charging::kNo && resting(0, true, 52 * sec) == Charging::kFull);
+    assert(resting(50000, true, 53 * sec) == Charging::kFull);  // Topping up.
+    assert(resting(50000, true, 63 * sec) == Charging::kShore);
+    assert(full.update(false, 0, 0, 0, 0, true, 64 * sec) == Charging::kUnknown);
+
     // 173 W solar, no shore power, 89.166 W into the battery.
     int64_t part = 5;
     assert(gx::value_or_absent(true, false, &part) && part == 5);

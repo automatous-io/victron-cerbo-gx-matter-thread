@@ -55,6 +55,7 @@ constexpr Rule kVoltageRule = {0.0, kMaxVolts, 1000.0, kLifetimeUs};            
 constexpr Rule kSocRule = {0.0, 100.0, 2.0, kLifetimeUs};                        // % to Matter half-percent units
 constexpr Rule kSolarRule = {0.0, kMaxSolarWatts, 1000.0, kLifetimeUs};          // W to mW
 constexpr Rule kAcRule = {-kMaxAcWatts, kMaxAcWatts, 1000.0, kLifetimeUs};       // W to mW. A little below 0 is normal.
+constexpr Rule kStageRule = {0.0, 1000.0, 1.0, kLifetimeUs};                     // Charging stage, see charger_done()
 constexpr Rule kEnergyRule = {0.0, kMaxKwh, 1e6, kLifetimeUs};                   // Lifetime kWh to mWh
 
 struct Frame {
@@ -185,6 +186,82 @@ inline uint8_t percent_as_level(int64_t half_percent)
     const int64_t percent = half_percent <= 0 ? 0 : half_percent >= 200 ? 100 : (half_percent + 1) / 2;
     return percent == 0 ? 1 : static_cast<uint8_t>((percent * 254 + 99) / 100);
 }
+
+// Follows a condition that has to last before it counts. The first one counts at
+// once.
+class HeldFlag {
+public:
+    static constexpr int64_t kHoldUs = 10'000'000;
+
+    void reset() { known_ = value_ = changing_ = false; }
+    bool value() const { return value_; }
+
+    bool update(bool wanted, int64_t now_us)
+    {
+        if (!known_ || wanted == value_) {
+            known_ = true;
+            value_ = wanted;
+            changing_ = false;
+        } else if (!changing_) {
+            changing_ = true;
+            since_us_ = now_us;
+        } else if (now_us - since_us_ >= kHoldUs) {
+            value_ = wanted;
+            changing_ = false;
+        }
+        return value_;
+    }
+
+private:
+    int64_t since_us_ = 0;
+    bool known_ = false;
+    bool value_ = false;
+    bool changing_ = false;
+};
+
+enum class Charging { kUnknown, kNo, kFull, kSolar, kShore };
+
+// Charging stage of a solar charger or MultiPlus: 5 is float, 6 is storage.
+inline bool charger_done(bool known, int64_t stage)
+{
+    return known && (stage == 5 || stage == 6);
+}
+
+// Whether the battery is charging, and from what. Separate start and stop limits
+// and a hold time, so clouds and short loads do not toggle it.
+class ChargeDetector {
+public:
+    static constexpr int64_t kStartMw = 10'000;
+    static constexpr int64_t kStopMw = 5'000;
+
+    // Shore power first feeds the AC loads. What is left over charges, so it is
+    // shore if that is more than solar. Anything else, such as an alternator,
+    // counts as solar. Pass 0 for unknown sources. Full: a charger is done and the
+    // battery is not feeding the loads.
+    Charging update(bool known, int64_t battery_mw, int64_t solar_mw, int64_t shore_mw, int64_t ac_out_mw,
+                    bool done, int64_t now_us)
+    {
+        if (!known) {
+            charging_.reset();
+            shore_.reset();
+            full_.reset();
+            return Charging::kUnknown;
+        }
+        const int64_t loads_mw = ac_out_mw > 0 ? ac_out_mw : 0;
+        const bool charging = charging_.update(battery_mw >= (charging_.value() ? kStopMw : kStartMw), now_us);
+        const bool shore = shore_.update(shore_mw - loads_mw > solar_mw, now_us);
+        const bool full = full_.update(done && battery_mw > -kStartMw, now_us);
+        if (!charging) {
+            return full ? Charging::kFull : Charging::kNo;
+        }
+        return shore ? Charging::kShore : Charging::kSolar;
+    }
+
+private:
+    HeldFlag charging_;
+    HeldFlag shore_;
+    HeldFlag full_;
+};
 
 // Matter BatChargeLevel: 0 OK, 1 Warning, 2 Critical. Provisional thresholds.
 inline uint8_t charge_level(bool known, int64_t half_percent)

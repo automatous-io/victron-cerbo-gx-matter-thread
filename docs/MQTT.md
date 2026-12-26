@@ -12,6 +12,7 @@ Readings, under `N/<id>/`:
 |---|---|
 | `battery/<n>/Dc/0/Power`, `Dc/0/Voltage` | Battery |
 | `battery/<n>/Soc` | Battery Charge |
+| `solarcharger/<n>/State`, `vebus/<n>/State` | Battery Charge, to see when the battery is full |
 | `battery/<n>/History/ChargedEnergy`, `DischargedEnergy` | Battery, lifetime kWh |
 | `solarcharger/<n>/Yield/Power`, `Yield/User` | Solar, live and lifetime |
 | `vebus/<n>/Ac/Out/L1/P` | Inverter, AC output |

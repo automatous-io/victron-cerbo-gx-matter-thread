@@ -16,7 +16,8 @@
 
 // battery_tile.h
 //
-// Battery Charge tile: battery percentage as the brightness of a light.
+// Battery Charge tile: a color light with the battery percentage as its
+// brightness, and a color for charging from solar, from shore power, or not.
 
 #pragma once
 

@@ -34,6 +34,8 @@ bool read_gx_solar_mw(int64_t *out);
 bool read_gx_solar_yield_mwh(int64_t *out);
 bool read_gx_ac_out_mw(int64_t *out);
 bool read_gx_shore_mw(int64_t *out);
+bool read_gx_solar_stage(int64_t *out);
+bool read_gx_vebus_stage(int64_t *out);
 bool read_gx_mode(int64_t *out);
 bool read_gx_mode_adjustable(int64_t *out);
 bool read_gx_relay(int relay, int64_t *out);

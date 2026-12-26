@@ -38,6 +38,10 @@ Start with the setup page. Plug the board into a computer, open the [setup page]
 
 **Battery Charge flips back when tapped.** It is a display, not a light.
 
+**Battery Charge is red.** The battery is not charging. The loads come first: with 10 W of solar and 30 W of loads, nothing is left for the battery.
+
+**Battery Charge has no color.** Open the tile, Home does not show the color on the outside. If it has none there either, restart the board. If that does not help, [pair again](COMMISSIONING.md#pairing-again).
+
 **An alarm sounded when switching the Inverter.** This happened once in the test van: the MultiPlus reported a low battery voltage while it was switching off and on, although the battery was well charged. It cleared by itself and did not come back in a later test. If yours keeps reporting it, look at the battery and its cables, not at the bridge.
 
 ## Getting logs

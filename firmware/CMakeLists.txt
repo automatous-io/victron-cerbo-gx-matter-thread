@@ -12,8 +12,8 @@ endif()
 
 # Firmware version. Raise both for every release, and the version in setup.html.
 # PROJECT_VER_NUMBER is major * 10000 + minor * 100 + patch.
-set(PROJECT_VER "0.1.2")
-set(PROJECT_VER_NUMBER 102)
+set(PROJECT_VER "0.2.0")
+set(PROJECT_VER_NUMBER 200)
 
 set(ESP_MATTER_PATH $ENV{ESP_MATTER_PATH})
 set(MATTER_SDK_PATH ${ESP_MATTER_PATH}/connectedhomeip/connectedhomeip)

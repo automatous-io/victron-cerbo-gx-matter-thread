@@ -53,12 +53,18 @@ As tiles:
 
 | Tile | What it shows | What a tap does |
 |---|---|---|
-| Battery Charge | How full the battery is, as the brightness of a light | Nothing, it flips back |
+| Battery Charge | How full the battery is, as the brightness of a light. Open it for the color: green charging from solar, blue from shore power, white full, red not charging | Nothing, it flips back |
 | Inverter | Watts used by the AC outlets | Turns the whole MultiPlus fully off or on |
 | Charger | Shore power coming in | Turns only the shore charger off or on |
 | Relay 1, Relay 2 | Whether the relay is on | Switches the relay, if its function on the Cerbo is Manual |
 
-The same system on the Cerbo's screen, earlier that evening with less switched on:
+<p align="center">
+  <img src="docs/images/apple-home-battery-colors.png" alt="Battery Charge opened in Apple Home three times: green, blue, and red, each filled to the battery percentage" width="560">
+  <br>
+  <em>Battery Charge, opened: charging from solar, charging from shore power, not charging.</em>
+</p>
+
+The same system on the Cerbo's screen, on an evening with little switched on:
 
 <p align="center">
   <img src="docs/images/cerbo-overview.png" alt="The Cerbo GX overview with solar at 0 W, the battery at 91% and -40 W, and AC loads at 14 W" width="560">
@@ -70,7 +76,7 @@ The same system on the Cerbo's screen, earlier that evening with less switched o
 
 ## Status
 
-Current version: v0.1.2 (beta).
+Current version: v0.2.0 (beta).
 
 | | |
 |---|---|

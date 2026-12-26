@@ -64,8 +64,10 @@ enum {
     kDischarged,
     kSolarPower,
     kSolarYield,
+    kSolarStage,
     kAcOut,
     kShore,
+    kVebusStage,
     kMode,
     kModeAdjustable,
     kRelay1,
@@ -84,8 +86,10 @@ static Reading readings[kReadingCount] = {
     {Source::kBattery, "History/DischargedEnergy", "Battery discharged", "kWh", 1e6, gx::kEnergyRule, {}, {}},
     {Source::kSolar, "Yield/Power", "Solar power", "W", 1000.0, gx::kSolarRule, {}, {}},
     {Source::kSolar, "Yield/User", "Solar yield", "kWh", 1e6, gx::kEnergyRule, {}, {}},
+    {Source::kSolar, "State", "Solar charger stage", "", 1.0, gx::kStageRule, {}, {}},
     {Source::kVebus, "Ac/Out/L1/P", "AC output power", "W", 1000.0, gx::kAcRule, {}, {}},
     {Source::kVebus, "Ac/ActiveIn/L1/P", "Shore power", "W", 1000.0, gx::kAcRule, {}, {}},
+    {Source::kVebus, "State", "Inverter/charger stage", "", 1.0, gx::kStageRule, {}, {}},
     {Source::kVebus, "Mode", "Inverter/charger mode", "", 1.0, gx::kModeRule, {}, {}},
     {Source::kVebus, "ModeIsAdjustable", "Mode adjustable", "", 1.0, gx::kFlagRule, {}, {}},
     {Source::kGx, "system/0/Relay/0/State", "Relay 1", "", 1.0, gx::kFlagRule, {}, {}},
@@ -154,6 +158,16 @@ bool read_gx_ac_out_mw(int64_t *out)
 bool read_gx_shore_mw(int64_t *out)
 {
     return read_reading(kShore, out);
+}
+
+bool read_gx_solar_stage(int64_t *out)
+{
+    return read_reading(kSolarStage, out);
+}
+
+bool read_gx_vebus_stage(int64_t *out)
+{
+    return read_reading(kVebusStage, out);
 }
 
 bool read_gx_mode(int64_t *out)

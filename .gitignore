@@ -1,0 +1,32 @@
+# Build output
+build/
+sdkconfig
+sdkconfig.old
+.cache/
+
+# Release images, built by scripts/make-release-bin.py
+releases/
+
+# Managed components — downloaded automatically, not committed.
+# dependencies.lock IS committed so builds resolve identical versions.
+managed_components/
+
+# Local notes and logs, contain private addresses
+local/
+*.log
+
+# macOS
+.DS_Store
+**/.DS_Store
+
+# VSCode
+.vscode/
+.history/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# VS Code devcontainer features lock (regenerated; no features declared)
+.devcontainer/devcontainer-lock.json

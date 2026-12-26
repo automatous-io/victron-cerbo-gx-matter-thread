@@ -1,0 +1,29 @@
+//
+// Copyright 2026 AUTOMATOUS.IO
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+// power_controls.h
+//
+// Inverter, Charger, Relay 1 and Relay 2 outlets.
+
+#pragma once
+
+#include <esp_err.h>
+#include <esp_matter.h>
+
+esp_err_t create_power_controls(esp_matter::node_t *node);
+
+// Updates the tiles from the GX. Call once a second on the Matter thread.
+void sync_power_controls();

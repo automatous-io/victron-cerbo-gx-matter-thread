@@ -1,0 +1,87 @@
+# Copyright 2026 AUTOMATOUS.IO
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Builds the firmware from a version tag, runs the tests, and attaches the two
+# images and the setup page to a draft release. The draft stays invisible until
+# the release notes are written and it is published by hand.
+#
+# A workflow_dispatch run builds and uploads the files as workflow artifacts
+# without touching releases, for testing the pipeline without a tag.
+#
+# The build runs in the dev container image, because ESP-IDF v6.0.2 with this
+# esp-matter commit is not published as a ready-made image. Building that image
+# takes up most of the run.
+
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+
+      # The toolchain needs about 11 GB on top of the build.
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+
+      - name: Build the dev container image
+        run: docker build -t cerbo-gx-bridge-build .devcontainer
+
+      - name: Build firmware, run the tests, and package
+        run: >-
+          docker run --rm
+          -v "$PWD:/workspaces/victron-cerbo-gx-matter-thread"
+          -w /workspaces/victron-cerbo-gx-matter-thread/firmware
+          cerbo-gx-bridge-build
+          bash -c '. "$IDF_PATH/export.sh"
+          && . "$ESP_MATTER_PATH/export.sh"
+          && idf.py build
+          && tests/run.sh
+          && python3 ../scripts/make-release-bin.py'
+
+      # The script names its files from the firmware version. A mismatch here
+      # means the tag and firmware/CMakeLists.txt disagree; fix the source or
+      # the tag, never the filename.
+      - name: Check the asset names match the tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          test -f "releases/automatous-io-cerbo-gx-bridge-${GITHUB_REF_NAME}.bin"
+          test -f "releases/automatous-io-cerbo-gx-bridge-${GITHUB_REF_NAME}-update.bin"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: |
+            releases/automatous-io-cerbo-gx-bridge-*.bin
+            setup.html
+          if-no-files-found: error
+
+      - name: Create draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          files: |
+            releases/automatous-io-cerbo-gx-bridge-*.bin
+            setup.html

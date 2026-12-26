@@ -1,0 +1,12 @@
+menu "Cerbo GX Bridge Configuration"
+
+    config GX_CONTROLS_LIVE
+        bool "Send switch commands to the Cerbo"
+        default y
+        help
+            The Inverter, Charger and Relay switches in Apple Home write to
+            the Cerbo. Turn this off for a test build: a tap is then logged
+            with what it would send, nothing is sent, and the tile returns to
+            its real state after about 10 seconds. Reading is not affected.
+
+endmenu

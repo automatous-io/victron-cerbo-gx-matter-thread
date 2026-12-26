@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<!--
+  Copyright 2026 AUTOMATOUS.IO
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Victron Cerbo GX Matter over Thread</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#eef2f6, #0b1118); --surface: light-dark(#ffffff, #141c26); --field: light-dark(#f6f8fa, #0d141c);
+    --border: light-dark(#dbe2ea, #243040); --border-strong: light-dark(#bcc8d4, #3a4959);
+    --text: light-dark(#0e1a26, #e8eef4); --muted: light-dark(#566473, #93a1b0);
+    --accent: light-dark(#0b66c3, #5ab0f5); --accent-strong: light-dark(#084f99, #83c5fa); --on-accent: light-dark(#ffffff, #081420);
+    --good: light-dark(#087a56, #43c79a); --bad: light-dark(#b8322a, #f3928b);
+    --top: light-dark(#0c2b4b, #0e2238); --top-text: #f2f7fc; --top-muted: #a5bdd5; --top-line: #41617f; --live: #ffc53d;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  p { margin: 0; }
+  .wrap { max-width: 960px; margin: 0 auto; padding-inline: 24px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+  header { padding-block: 32px 84px; background: var(--top); color: var(--top-text); }
+  header a { color: var(--top-muted); font: 13px/1.5 var(--mono); }
+  header a:hover { color: var(--top-text); }
+  header :focus-visible { outline-color: var(--live); }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px 40px; }
+  h1 { margin: 0 0 6px; font-size: 27px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+  .links { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+  .version { text-decoration: none; }
+  .path { display: flex; margin: 0; padding: 0; list-style: none; }
+  .path li { position: relative; width: 92px; color: var(--top-muted); font-size: 13px; text-align: center; }
+  .path li + li::before { content: ""; position: absolute; top: 21px; right: calc(50% + 28px); width: 36px; height: 2px; background: var(--top-line); }
+  .path svg { display: block; width: 44px; height: 44px; margin: 0 auto 6px; padding: 8px; border: 2px solid var(--top-line); border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .path li.on { color: var(--top-text); }
+  .path li.on svg { border-color: var(--live); color: var(--live); }
+  .path li.on::before { background: var(--live); }
+
+  main.wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; margin-top: -52px; }
+  .card { padding: 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .steps { padding-block: 0; }
+  .steps section { padding-block: 24px; }
+  .steps section + section, details + details { border-top: 1px solid var(--border); }
+  h2 { margin: 0 0 14px; font-size: 17px; line-height: 1.3; font-weight: 650; letter-spacing: -0.01em; }
+  h2 span { margin-right: 8px; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  label { display: block; font-size: 14px; font-weight: 600; }
+  input { display: block; width: 100%; height: 44px; margin: 6px 0; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--field); color: inherit; font: 500 15px var(--mono); }
+  input::placeholder { color: var(--muted); opacity: .75; }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button { height: 44px; padding: 0 22px; border: 1px solid transparent; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: 650 15px var(--sans); cursor: pointer; }
+  button:hover:enabled { background: var(--accent-strong); }
+  button.quiet { height: 38px; padding: 0 16px; border-color: var(--border-strong); background: transparent; color: var(--text); font-size: 14px; }
+  button.quiet:hover:enabled { background: var(--field); }
+  button:disabled { border-color: var(--border); background: var(--field); color: var(--muted); cursor: default; }
+  .row { display: flex; align-items: center; gap: 16px; }
+  .row p { flex: 1; min-width: 0; }
+  #status { font-weight: 550; }
+  #status.good { color: var(--good); }
+  #status.bad { color: var(--bad); }
+  .first { margin-bottom: 18px; }
+  #save { margin-top: 20px; }
+  .pair { text-align: center; }
+  .pair h2 { text-align: left; }
+  .code { display: block; width: 176px; height: auto; margin: 0 auto 14px; border-radius: 12px; background: #fff; }
+  .pair p + p { margin-top: 8px; }
+  .tools { grid-column: 1 / -1; padding-block: 4px; }
+  summary { padding-block: 14px; cursor: pointer; font-size: 14px; font-weight: 600; }
+  summary::marker { color: var(--muted); }
+  details .row, details > button { margin-bottom: 18px; }
+  pre { height: 260px; margin: 0 0 12px; padding: 12px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--field); font: 12px/1.45 var(--mono); }
+  footer { display: flex; flex-wrap: wrap; gap: 6px 20px; padding-block: 22px 40px; font-size: 13px; color: var(--muted); }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--text); }
+  footer p { margin-left: auto; }
+  @media (max-width: 800px) {
+    main.wrap { grid-template-columns: minmax(0, 1fr); }
+    footer p { margin-left: 0; }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding-inline: 16px; }
+    .card { padding-inline: 18px; }
+    .path { margin-left: -20px; }
+    .fields { grid-template-columns: 1fr; }
+    .row { flex-direction: column; align-items: stretch; }
+    #save { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div>
+      <h1>Victron Cerbo GX<br>Matter over Thread</h1>
+      <div class="links">
+        <a href="https://github.com/automatous-io/victron-cerbo-gx-matter-thread" target="_blank" rel="noopener noreferrer">victron-cerbo-gx-matter-thread</a>
+        <a class="version" href="https://github.com/automatous-io/victron-cerbo-gx-matter-thread/releases/tag/v0.1.2" target="_blank" rel="noopener noreferrer">v0.1.2</a>
+      </div>
+    </div>
+    <ol class="path" aria-label="Connection">
+      <li id="path-board"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 7V3M14 7V3M10 21v-4M14 21v-4M7 10H3M7 14H3M21 10h-4M21 14h-4"/></svg>Board</li>
+      <li id="path-thread"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.8 7.2 6.2 15.8M13.2 7.2l4.6 8.6M7.5 18h9"/></svg>Thread</li>
+      <li id="path-cerbo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="16" height="11" rx="2"/><path d="M22 11v3M11.8 9.5 9 13h4l-2.8 3.2"/></svg>Cerbo GX</li>
+    </ol>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="card steps">
+    <section>
+      <h2><span>1</span>Connect the board</h2>
+      <div class="row">
+        <button id="connect" type="button">Connect</button>
+        <p id="status" role="status">Plug it in over USB-C.</p>
+      </div>
+    </section>
+    <section>
+      <h2><span>2</span>Cerbo GX</h2>
+      <form id="form">
+        <p class="first">Turn on Settings &rsaquo; Integrations &rsaquo; MQTT Access. <a href="https://github.com/automatous-io/victron-cerbo-gx-matter-thread/blob/main/docs/SETUP.md" target="_blank" rel="noopener noreferrer">Setup guide</a></p>
+        <div class="fields">
+          <div>
+            <label for="host">Address</label>
+            <input id="host" placeholder="192.168.1.20" autocomplete="off" spellcheck="false" inputmode="decimal" aria-describedby="host-hint">
+            <p class="muted" id="host-hint">Settings &rsaquo; Connectivity</p>
+          </div>
+          <div>
+            <label for="id">VRM Portal ID</label>
+            <input id="id" placeholder="0123456789ab" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="id-hint">
+            <p class="muted" id="id-hint">Settings &rsaquo; VRM</p>
+          </div>
+        </div>
+        <button id="save" type="submit" disabled>Save</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="card pair">
+    <h2><span>3</span>Apple Home</h2>
+    <img class="code" width="342" height="469" alt="Matter pairing code 3497-011-2332" src="data:image/png;base64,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">
+    <p>Scan with the Home app, or enter the code.</p>
+    <p class="muted">Pairing is open for 15 minutes after power-up. At the "not certified" warning, tap Add Anyway.</p>
+  </section>
+
+  <section class="card tools">
+    <details>
+      <summary>Reset pairing</summary>
+      <div class="row">
+        <button id="unpair" class="quiet" type="button" disabled>Reset pairing</button>
+        <p class="muted">Remove the bridge in the Home app first. The Cerbo settings and energy total are kept.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Board log</summary>
+      <pre id="log" tabindex="0"></pre>
+      <button id="download" class="quiet" type="button">Save log</button>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>Made by <a href="https://github.com/automatous-io" target="_blank" rel="noopener noreferrer">automatous.io</a></span>
+  <a href="https://github.com/automatous-io/victron-cerbo-gx-matter-thread/issues/new" target="_blank" rel="noopener noreferrer">Report an issue</a>
+  <a href="https://buymeacoffee.com/automatous.io" target="_blank" rel="noopener noreferrer">Buy me a coffee</a>
+  <p>Not affiliated with Victron Energy.</p>
+</footer>
+
+<script>
+'use strict';
+// Parses the log lines of gx_setup.cpp, gx_mqtt.cpp and gx_link.cpp in firmware/main.
+const $ = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const kAskEveryMs = 2000, kAskTimes = 10, kSaveEveryMs = 2500, kSaveTimes = 4, kLogLines = 20000;
+const kUnpaired = 'Pairing reset. Pair the bridge again in step 3.';
+let port = null, reachedParts = 0, answered = false, unpaired = false, savedEnd = '', reply = null;
+const log = [];
+
+function validHost(text) {
+  const parts = text.split('.');
+  return parts.length === 4 && parts.every((p) => /^(0|[1-9]\d{0,2})$/.test(p) && Number(p) <= 255)
+    && Number(parts[0]) >= 1 && Number(parts[0]) <= 223 && Number(parts[0]) !== 127;
+}
+const cleanId = (text) => text.replace(/[\s:-]/g, '').toLowerCase();
+const validId = (text) => /^[0-9a-f]{12}$/.test(text);
+
+function say(text, kind = '') { $('status').textContent = text; $('status').className = kind; }
+
+// Lights up the header: 0 nothing, 1 board, 2 Thread, 3 Cerbo.
+function reached(count) {
+  reachedParts = count;
+  ['board', 'thread', 'cerbo'].forEach((part, i) => { $(`path-${part}`).className = i < count ? 'on' : ''; });
+}
+
+function onLine(raw) {
+  const line = raw.replace(/\x1b\[[0-9;]*m/g, '').replace(/\r$/, '');
+  log.push(line);
+  if (log.length > kLogLines) log.splice(0, log.length - kLogLines);
+  let m;
+  if ((m = line.match(/gx_setup: (SETUP|SAVED|UNPAIR|ERROR) (.*)$/))) {
+    const settings = m[2].match(/^host=(\S+) id=\*+([0-9a-f]{4})$/);
+    if (m[1] === 'ERROR') { reply = { ok: false, text: m[2] }; return; }
+    if (m[1] === 'UNPAIR') { reply = { ok: true, text: m[2] }; return; }
+    if (settings) savedEnd = settings[2];
+    if (m[1] === 'SAVED') { reply = { ok: Boolean(settings), text: m[2] }; return; }
+    if (answered) return;
+    answered = true;
+    reached(Math.max(reachedParts, 1));
+    $('save').disabled = $('unpair').disabled = false;
+    if (settings) {
+      if (!$('host').value) $('host').value = settings[1];
+      $('id').placeholder = `saved, ends in ${settings[2]}`;
+      say('Connected. The board is set up.', 'good');
+    } else {
+      say('Connected. Enter the address and VRM Portal ID.', 'good');
+    }
+  } else if ((m = line.match(/Found: battery monitor (\S+), solar charger (\S+), MultiPlus (\S+)$/))) {
+    const missing = [['battery monitor', m[1]], ['solar charger', m[2]], ['MultiPlus', m[3]]].filter((d) => d[1] === 'none').map((d) => d[0]);
+    reached(3);
+    if (missing.length) say(`Cerbo found. Not detected: ${missing.join(', ')}.`);
+    else say(`Cerbo found: battery monitor ${m[1]}, solar charger ${m[2]}, MultiPlus ${m[3]}.`, 'good');
+  } else if (/gx_mqtt: (Battery|Solar|Shore|AC) .* -?[\d.]+ (W|V|%|kWh)$/.test(line)) {
+    reached(3); // A reading. "Found" is only logged when a session starts.
+  } else if (line.includes('does not answer to this VRM ID')) {
+    reached(2);
+    say('The Cerbo does not answer to this VRM Portal ID.', 'bad');
+  } else if (line.includes('No answer from the Cerbo at')) {
+    reached(2);
+    say('Cerbo not reachable. Check the address and MQTT Access.', 'bad');
+  } else if (line.includes('Waiting for a Thread border router')) {
+    reached(1);
+    say('Waiting for Thread. Not paired yet? Go to step 3.');
+  }
+}
+
+async function send(text) {
+  const writer = port.writable.getWriter();
+  // The leading newline ends any partial line on the board.
+  try { await writer.write(new TextEncoder().encode(`\n${text}\n`)); } finally { writer.releaseLock(); }
+}
+
+async function readAll(from) {
+  const decoder = new TextDecoder();
+  let rest = '';
+  while (from.readable) {
+    const reader = from.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) return;
+        const lines = (rest + decoder.decode(value, { stream: true })).split('\n');
+        rest = lines.pop();
+        lines.forEach(onLine);
+      }
+    } catch (error) {
+      if (error.name === 'NetworkError') return; // Unplugged. Other errors are recoverable.
+    } finally { reader.releaseLock(); }
+  }
+}
+
+function disconnected() {
+  port = null;
+  answered = false;
+  reached(0);
+  $('connect').disabled = false;
+  $('save').disabled = $('unpair').disabled = true;
+  say(unpaired ? kUnpaired : 'Disconnected.', unpaired ? 'good' : '');
+  unpaired = false;
+}
+
+async function connect() {
+  let chosen;
+  try { chosen = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] }); } catch { return; } // Cancelled.
+  // Leave DTR and RTS alone: toggling them can reset the chip into the bootloader.
+  try { await chosen.open({ baudRate: 115200 }); } catch { say('Port in use. Close the flasher or serial monitor and try again.', 'bad'); return; }
+  port = chosen;
+  $('connect').disabled = true;
+  say('Waiting for the board...');
+  readAll(chosen).finally(() => { if (port === chosen) disconnected(); });
+  for (let i = 0; i < kAskTimes && port === chosen && !answered; ++i) { try { await send('gx-setup'); } catch { return; } await wait(kAskEveryMs); }
+  if (port === chosen && !answered) say('No answer from the board. Plug it in again and reload this page.', 'bad');
+}
+
+async function save(event) {
+  event.preventDefault();
+  const host = $('host').value.trim(), id = cleanId($('id').value);
+  if (!validHost(host)) { say('Enter an address like 192.168.1.20.', 'bad'); $('host').focus(); return; }
+  if (!validId(id) && !(id === '' && savedEnd)) { say('The VRM Portal ID has 12 characters, 0-9 and a-f.', 'bad'); $('id').focus(); return; }
+  $('save').disabled = true;
+  say('Saving...');
+  reply = null;
+  for (let i = 0; i < kSaveTimes && port && !reply; ++i) {
+    try { await send(`gx-setup host=${host}${id ? ` id=${id}` : ''}`); } catch { break; }
+    for (let waited = 0; waited < kSaveEveryMs && !reply; waited += 50) await wait(50);
+  }
+  if (!port) return;
+  $('save').disabled = false;
+  if (!reply) say('No confirmation from the board. Try again.', 'bad');
+  else if (!reply.ok) say(`Not saved: ${reply.text}.`, 'bad');
+  else { $('id').value = ''; $('id').placeholder = `saved, ends in ${savedEnd}`; say('Saved. Looking for the Cerbo...', 'good'); }
+}
+
+async function unpair() {
+  if (!confirm('Reset pairing? Remove the bridge in the Home app first.')) return;
+  $('unpair').disabled = true;
+  reply = null;
+  // No retry: it could reset the board again during pairing.
+  try { await send('gx-setup unpair'); } catch { return; }
+  for (let waited = 0; waited < kSaveEveryMs && !reply && port; waited += 50) await wait(50);
+  if (reply && reply.ok) { unpaired = Boolean(port); say(kUnpaired, 'good'); return; }
+  if (!port) return;
+  $('unpair').disabled = false;
+  say(reply ? `Not reset: ${reply.text}.` : 'No confirmation from the board. Try again.', 'bad');
+}
+
+function download() {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([log.join('\n') + '\n'], { type: 'text/plain' }));
+  link.download = 'esp32.log';
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+if (navigator.serial) {
+  $('connect').addEventListener('click', connect);
+  $('form').addEventListener('submit', save);
+  $('unpair').addEventListener('click', unpair);
+} else {
+  $('connect').disabled = true;
+  say('This page needs Chrome or Edge on a computer.', 'bad');
+}
+$('download').addEventListener('click', download);
+setInterval(() => {
+  const box = $('log'), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+  box.textContent = log.slice(-300).join('\n');
+  if (atEnd) box.scrollTop = box.scrollHeight;
+}, 500);
+</script>
+</body>
+</html>
